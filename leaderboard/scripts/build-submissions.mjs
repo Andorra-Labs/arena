@@ -14,7 +14,8 @@
    scripts/snapshot-runta.mjs, since the dashboard link stops working when the submitter's runtime does.
    A model outside the v1.1 run is listed in data/submissions.json's `models`, with its price there too. It is added
    after the v1.1 models (marked submitted), with its own board but left out of All models (pooled: false). It may
-   record fewer `attempts` than the run's, which its jobs must match.
+   record fewer `attempts` than the run's, which its jobs must match. A run on a v1.1 model may record its own
+   `attempts` the same way; it is scored over the trials it has.
    A run with `excluded` (its reason) stays listed in data/submissions.json but adds no trials, and a harness's
    `community` marks it as a community submission wherever its name is shown.
 
@@ -108,7 +109,7 @@ for (const h of manifest.harnesses) {
   for (const run of runs) {
     const mi = modelIndex.get(run.model), price = manifest.prices.models[run.model];
     if (mi == null || !price) throw new Error(`${h.id}: no model or price for ${run.model}`);
-    const attempts = models[mi].attempts ?? ATTEMPTS;
+    const attempts = run.attempts ?? models[mi].attempts ?? ATTEMPTS;
     const { job, trials: items } = run.snapshot ? snapshotJob(run) : await harborJob(run.job);
     const c = job.config || {};
     if (!(c.datasets || []).some((d) => `${d.name.split("/").pop()}@v1.0.0` === LITE.name)) throw new Error(`${run.job}: not the lite dataset`);

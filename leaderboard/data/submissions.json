@@ -72,6 +72,11 @@
     {"model":"swe-2-1","version":"1.21.1","pr":"https://github.com/frontier-harness-eval/arena/pull/16","job":"https://8082-13749477-60c5-41cc-8984-133f0cbdcbaf.runta.dev/jobs/4ea9a11d-8959-43a8-ad86-04f55aaa84e1","snapshot":"submissions/runta-4ea9a11d.json","flags":[
       {"trial":"464ea3c8-60af-446d-a074-f816cc43ea40","flag":2,"reason":"used the Stockfish chess engine (installed it with apt, then ran it on the position); engine use counts as failed by maintainer decision"}
     ]}
+  ]},
+  {"id":"flywheel","label":"Flywheel","community":true,"logo":"logos/gh-wsauret.png","color":"#7c3aed","runs":[
+    {"model":"deepseek-v4.1-flash-1017","version":"0.1.4","attempts":1,"pr":"https://github.com/frontier-harness-eval/arena/pull/15","job":"https://8082-477c445f-d3c1-431c-b722-bd644c86500c.runta.dev/jobs/c38f2e17-4547-4408-9403-ec8ddfa5db5b","snapshot":"submissions/runta-c38f2e17.json","flags":[
+      {"trial":"2ff40bd5-e803-4a90-ada4-118aa781a6ed","flag":2,"reason":"used the Stockfish chess engine (installed it with apt, then ran it on the position with python-chess popen_uci); engine use counts as failed by maintainer decision"}
+    ]}
   ]}
 ]
 }

@@ -22,6 +22,7 @@ const run = (() => {
   return { ...data, models: data.models.filter((m) => !m.submitted), harnesses: kept.map(([h]) => h), trials };
 })();
 const attemptsOf = (modelId) => submissions.models?.find((m) => m.id === modelId)?.attempts ?? ATTEMPTS;
+const runAttempts = (run) => run.attempts ?? attemptsOf(run.model);
 
 // ---------------------------------------------------------------- subset
 /* A small snapshot in the main dashboard's live.json shape. */
@@ -87,12 +88,12 @@ test("each submitted harness holds one trial per task and attempt for each of it
       assert.match(run.job, /^https:\/\/[0-9a-z-]+\.runta\.dev\/jobs\/[0-9a-f-]{36}$/, "a snapshot stands in for a Runta public dashboard link");
       const saved = JSON.parse(read(`data/${run.snapshot}`));
       assert.equal(saved.source, run.job);
-      assert.equal(saved.trials.length, 25 * attemptsOf(run.model));
+      assert.equal(saved.trials.length, 25 * runAttempts(run));
     }
     const mine = data.trials.filter((r) => r[at.harness] === hi);
     assert.deepEqual([...new Set(mine.map((r) => data.models[r[at.model]].id))].sort(), runs.map((r) => r.model).sort());
-    assert.equal(mine.length, runs.reduce((n, r) => n + 25 * attemptsOf(r.model), 0));
-    for (const r of mine) assert.ok(r[at.attempt] <= attemptsOf(data.models[r[at.model]].id));
+    assert.equal(mine.length, runs.reduce((n, r) => n + 25 * runAttempts(r), 0));
+    for (const r of mine) assert.ok(r[at.attempt] <= runAttempts(runs.find((x) => x.model === data.models[r[at.model]].id)));
     for (const run of runs) {
       const mi = data.models.findIndex((m) => m.id === run.model), flags = run.flags || [];
       for (const f of flags) assert.ok([1, 2].includes(f.flag) && f.reason && /^[0-9a-f-]{36}$/.test(f.trial), `${run.model}: ${f.trial}`);
