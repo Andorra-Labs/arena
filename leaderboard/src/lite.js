@@ -3,7 +3,7 @@
    The lite dataset is a subset of the full frontier-harness-eval@v1.1.0 task set; its leaderboard scores the full
    run's trials on those tasks alone, exactly as the main dashboard's v1.1 leaderboard scores every task
    (static/js/live.js there: build, raceLine, leaderboardOf). Rules:
-   - every attempt counts (4 per task per harness and model);
+   - every attempt counts (4 per task per harness and model, unless the model records fewer);
    - infra errors are not scored;
    - a pass flagged as reward hacking scores as a failure;
    - a timed-out trial keeps the grader's result (the data already records it as a pass when the grader passed it). */
@@ -120,9 +120,13 @@ function board(data, trials, models, id, label) {
   return { model: id, label, all: models.length > 1, models: models.length, tasks: data.tasks.length, trials: sum(rows.map((r) => r.scored)), harnesses: rows };
 }
 
+/* Indexes of the models All models pools: the v1.1 run's. A model added with a submission (pooled: false) has its own
+   board only, so its few harnesses can't push every other harness off All models. */
+export const pooledModels = (data) => data.models.flatMap((m, i) => (m.pooled === false ? [] : [i]));
+
 /* Every board of data/lite.json: All models first, then one per model. */
 export function boards(data) {
-  const trials = data.trials.map(scoredTrial), all = data.models.map((_, i) => i);
+  const trials = data.trials.map(scoredTrial), all = pooledModels(data);
   return [board(data, trials, all, "all", "All models"), ...data.models.map((m, i) => board(data, trials, [i], m.id, m.label))];
 }
 

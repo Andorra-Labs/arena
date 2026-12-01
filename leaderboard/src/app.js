@@ -65,7 +65,10 @@ const AXES = { cost: { key: "cost_per_task", label: "Average cost per task" }, t
 function scatterModel(rows, metric) {
   const x = (h) => h[AXES[metric].key], y = (h) => h.pass_rate;
   const xs = rows.map(x), ys = rows.map(y);
-  const xMin = Math.min(...xs), xMax = Math.max(...xs), yMin = Math.min(...ys), yMax = Math.max(...ys);
+  let xMin = Math.min(...xs), xMax = Math.max(...xs), yMin = Math.min(...ys), yMax = Math.max(...ys);
+  /* A board of one harness (or of equal values) still gets axes to read its point against. */
+  if (xMin === xMax) [xMin, xMax] = metric === "cost" ? [xMin / 2, xMax * 2] : [xMin / 2, xMax * 1.5];
+  if (yMin === yMax) [yMin, yMax] = [Math.max(0, yMin - 0.1), Math.min(1, yMax + 0.1)];
   const norm = (val, lo, hi) => (hi === lo ? 50 : 8 + ((val - lo) / (hi - lo)) * 84);
   const xPos = (val) => (metric === "cost" && xMax > xMin ? 8 + (Math.log(val / xMin) / Math.log(xMax / xMin)) * 84 : norm(val, xMin, xMax));
   const frontier = rows.filter((h) => !rows.some((c) => x(c) <= x(h) && y(c) >= y(h) && (x(c) < x(h) || y(c) > y(h)))).sort((a, b) => x(a) - x(b));

@@ -10,6 +10,11 @@
    - run_seconds: trial start to finish, as the v1.1 run records it;
    - flag: the run's `flags` entry for the trial (Harbor trial id), else 0. Each entry records a reviewer's finding
      with its reason, so every trial-level override is listed in data/submissions.json.
+   A run linked to a Runta public dashboard instead of Harbor Hub names a `snapshot` of that job, saved by
+   scripts/snapshot-runta.mjs, since the dashboard link stops working when the submitter's runtime does.
+   A model outside the v1.1 run is listed in data/submissions.json's `models`, with its price there too. It is added
+   after the v1.1 models (marked submitted), with its own board but left out of All models (pooled: false). It may
+   record fewer `attempts` than the run's, which its jobs must match.
    A run with `excluded` (its reason) stays listed in data/submissions.json but adds no trials, and a harness's
    `community` marks it as a community submission wherever its name is shown.
 
@@ -65,6 +70,12 @@ async function harborJob(url) {
   if (!config) throw new Error(`${base}/configuration: no job config`);
   return { job: { config }, trials };
 }
+/* A Runta job saved by scripts/snapshot-runta.mjs, checked against the link the submission gave. */
+function snapshotJob(run) {
+  const saved = JSON.parse(readFileSync(path.join(ROOT, "data", run.snapshot), "utf8"));
+  if (saved.source !== run.job) throw new Error(`${run.snapshot} was saved from ${saved.source}, not ${run.job}`);
+  return saved;
+}
 
 const outcome = (t) => {
   if (t.reward == null) return INFRA;
@@ -78,8 +89,13 @@ const H = TRIAL_FIELDS.indexOf("harness"), M = TRIAL_FIELDS.indexOf("model");
 const base = data.harnesses.map((h, i) => [h, i]).filter(([h]) => !h.submissions);
 const keep = new Map(base.map(([, old], i) => [old, i]));
 const harnesses = base.map(([h]) => h), trials = [], added = [];
-for (const r of data.trials) if (keep.has(r[H])) trials.push(r.map((v, i) => (i === H ? keep.get(v) : v)));
-const taskIndex = new Map(data.tasks.map((t, i) => [t, i])), modelIndex = new Map(data.models.map((m, i) => [m.id, i]));
+const runModels = data.models.filter((m) => !m.submitted);
+const models = [...runModels, ...(manifest.models || []).map((m) => {
+  if (runModels.some((x) => x.id === m.id)) throw new Error(`${m.id} is already a v1.1 model`);
+  return { ...m, pooled: false, submitted: true };
+})];
+for (const r of data.trials) if (keep.has(r[H]) && r[M] < runModels.length) trials.push(r.map((v, i) => (i === H ? keep.get(v) : v)));
+const taskIndex = new Map(data.tasks.map((t, i) => [t, i])), modelIndex = new Map(models.map((m, i) => [m.id, i]));
 
 for (const h of manifest.harnesses) {
   if (harnesses.some((x) => x.id === h.id)) throw new Error(`${h.id} is already a v1.1 harness`);
@@ -92,18 +108,19 @@ for (const h of manifest.harnesses) {
   for (const run of runs) {
     const mi = modelIndex.get(run.model), price = manifest.prices.models[run.model];
     if (mi == null || !price) throw new Error(`${h.id}: no model or price for ${run.model}`);
-    const { job, trials: items } = await harborJob(run.job);
+    const attempts = models[mi].attempts ?? ATTEMPTS;
+    const { job, trials: items } = run.snapshot ? snapshotJob(run) : await harborJob(run.job);
     const c = job.config || {};
     if (!(c.datasets || []).some((d) => `${d.name.split("/").pop()}@v1.0.0` === LITE.name)) throw new Error(`${run.job}: not the lite dataset`);
-    if (c.n_attempts !== ATTEMPTS) throw new Error(`${run.job}: ${c.n_attempts} attempts`);
+    if (c.n_attempts !== attempts) throw new Error(`${run.job}: ${c.n_attempts} attempts`);
     const byTask = new Map();
     for (const t of items) {
       const task = t.task_name.split("/").pop();
       if (!taskIndex.has(task)) throw new Error(`${run.job}: ${task} is not a lite task`);
       (byTask.get(task) || byTask.set(task, []).get(task)).push(t);
     }
-    const missing = LITE.tasks.filter((n) => (byTask.get(n) || []).length !== ATTEMPTS);
-    if (missing.length || byTask.size !== LITE.tasks.length) throw new Error(`${run.job}: not ${ATTEMPTS} trials of every task (${missing.join(", ")})`);
+    const missing = LITE.tasks.filter((n) => (byTask.get(n) || []).length !== attempts);
+    if (missing.length || byTask.size !== LITE.tasks.length) throw new Error(`${run.job}: not ${attempts} trials of every task (${missing.join(", ")})`);
     const flags = new Map((run.flags || []).map((f) => [f.trial, f.flag]));
     for (const f of run.flags || []) {
       if (![1, 2].includes(f.flag) || !f.reason) throw new Error(`${run.job}: flag for ${f.trial} needs flag 1 or 2 and a reason`);
@@ -128,7 +145,7 @@ for (const h of manifest.harnesses) {
 
 const T = TRIAL_FIELDS.indexOf("task"), A = TRIAL_FIELDS.indexOf("attempt");
 trials.push(...added.sort((a, b) => a[H] - b[H] || a[M] - b[M] || a[T] - b[T] || a[A] - b[A]));
-const onEvery = harnesses.filter((_, hi) => new Set(trials.filter((r) => r[H] === hi).map((r) => r[M])).size === data.models.length).length;
-const out = { ...data, settings: { ...data.settings, trials_per_model: data.settings.tasks * onEvery * ATTEMPTS }, harnesses, trials };
+const onEvery = harnesses.filter((_, hi) => new Set(trials.filter((r) => r[H] === hi && r[M] < runModels.length).map((r) => r[M])).size === runModels.length).length;
+const out = { ...data, settings: { ...data.settings, trials_per_model: data.settings.tasks * onEvery * ATTEMPTS }, models, harnesses, trials };
 writeFileSync(LITE_PATH, serialize(out));
 console.log(`data/lite.json: ${trials.length} trials, ${harnesses.length} harnesses (${harnesses.length - base.length} submitted)`);
