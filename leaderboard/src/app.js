@@ -2,7 +2,7 @@
    from data/lite.json in the main dashboard's v1.1 leaderboard layout: the pass rate against cost (or time) plot,
    rankings with task previews, a sticky rail with the model selector and section links, and the methodology. */
 import { DASH, dur, esc, pct, usd } from "./format.js";
-import { boards } from "./lite.js";
+import { COMMUNITY_MARK, boards, harnessLabel } from "./lite.js";
 import { methodRows } from "./method.js";
 import { REPO_URL, participateHTML } from "./participate.js";
 import { mountThemeToggle } from "./theme.js";
@@ -33,8 +33,8 @@ function view(data, all, b) {
   return {
     data, board: b, models: all.map((x) => ({ model: x.model, label: x.label })),
     harnesses: b.harnesses,
-    label: (n) => at(n).label || n, color: (n) => at(n).color || PALETTE[0], shape: (n) => at(n).shape || SHAPES[0],
-    logo: (n) => at(n).logo,
+    label: (n) => (at(n).label ? harnessLabel(at(n)) : n), color: (n) => at(n).color || PALETTE[0], shape: (n) => at(n).shape || SHAPES[0],
+    logo: (n) => at(n).logo, meta: (n) => ({ label: n, ...at(n) }),
   };
 }
 
@@ -173,6 +173,12 @@ function mountScatter(root, v) {
 }
 
 // -------------------------------------------------------------- rankings
+/* A harness's name as harnessLabel gives it, with the community mark as its own element: a long name truncates before
+   the mark, so the mark is never cut off. */
+function nameHTML(h) {
+  return h.community ? `<span class="name-text">${esc(h.label)}</span> <span class="community-mark">${COMMUNITY_MARK}</span>` : esc(h.label);
+}
+
 function logoHTML(v, id) {
   const src = v.logo(id);
   return `<span class="logo-box" aria-hidden="true">${src ? `<img src="${ROOT}static/${esc(src)}" alt="">` : `<span style="background:${v.color(id)}"></span>`}</span>`;
@@ -191,7 +197,7 @@ function chartHTML(v, chart) {
   const max = Math.max(...rows.map((h) => h[chart.metric] ?? 0), 1e-9);
   return `<article class="chart-panel" id="${chart.id}"><header><h2>${esc(chart.title)}</h2></header><div class="rank-list">${rows.map((h, i) => {
     const val = h[chart.metric], width = chart.metric === "pass_rate" ? val * 100 : val == null ? 2 : Math.max((val / max) * 100, 2);
-    return `<div class="metric-row" data-harness="${esc(h.id)}" data-chart="${chart.id}"><button class="rank-row" type="button" aria-expanded="false" aria-label="${esc(`${v.label(h.id)}: ${val == null ? DASH : chart.format(val)}. Show tasks`)}"><span class="rank">${String(chart.rank ? h[chart.rank] : i + 1).padStart(2, "0")}</span><span class="harness-name">${logoHTML(v, h.id)}<span>${esc(v.label(h.id))}</span></span><span class="bar-track"><i style="width:${width}%;background:${v.color(h.id)}"></i></span><strong>${val == null ? DASH : chart.format(val)}</strong></button></div>`;
+    return `<div class="metric-row" data-harness="${esc(h.id)}" data-chart="${chart.id}"><button class="rank-row" type="button" aria-expanded="false" aria-label="${esc(`${v.label(h.id)}: ${val == null ? DASH : chart.format(val)}. Show tasks`)}"><span class="rank">${String(chart.rank ? h[chart.rank] : i + 1).padStart(2, "0")}</span><span class="harness-name">${logoHTML(v, h.id)}<span>${nameHTML(v.meta(h.id))}</span></span><span class="bar-track"><i style="width:${width}%;background:${v.color(h.id)}"></i></span><strong>${val == null ? DASH : chart.format(val)}</strong></button></div>`;
   }).join("")}</div></article>`;
 }
 
@@ -222,7 +228,10 @@ function methodHTML(v) {
   const row = ([k, val, aside, href]) => `<tr><td>${esc(k)}</td><td>${href ? `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(val)}</a>` : esc(val)}${aside ? ` <span class="muted">${esc(aside)}</span>` : ""}</td></tr>`;
   return `<section class="chart-panel method" id="methodology"><header><h2>Methodology</h2></header><div class="card method-card"><table class="method-table">${methodRows(v.data, v.board.model).map(([title, rows]) =>
     `<tbody><tr><th colspan="2">${esc(title)}</th></tr>${rows.map(row).join("")}</tbody>`).join("")}</table></div>
-    <div class="tested"><h3>Tested harnesses</h3><div>${v.data.harnesses.map((h) => `<span>${logoHTML(v, h.id)}<strong>${esc(h.label)}</strong><code>${h.version ? `v${esc(h.version)}` : DASH}</code></span>`).join("")}</div></div></section>`;
+    <div class="tested"><h3>Tested harnesses</h3><div>${v.data.harnesses.filter((h) => v.harnesses.some((x) => x.id === h.id)).map((h) => {
+      const version = h.versions ? h.versions[v.board.model] : h.version;
+      return `<span>${logoHTML(v, h.id)}<strong>${nameHTML(h)}</strong><code>${version ? `v${esc(version)}` : h.versions ? "version per model" : DASH}</code></span>`;
+    }).join("")}</div></div></section>`;
 }
 
 // -------------------------------------------------------------- the rail

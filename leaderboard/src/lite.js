@@ -69,6 +69,10 @@ function rankPerPass(items, value, key) {
   });
 }
 
+/* A harness's name as shown: a community submission (data/submissions.json `community`) is marked as one. */
+export const COMMUNITY_MARK = "(community)";
+export const harnessLabel = (h) => (h.community ? `${h.label} ${COMMUNITY_MARK}` : h.label);
+
 /* A trial as scored: a flagged pass becomes a failure. */
 export function scoredTrial(row) {
   const t = Object.fromEntries(TRIAL_FIELDS.map((f, i) => [f, row[i]]));
@@ -85,7 +89,10 @@ export function scoredTrial(row) {
 function board(data, trials, models, id, label) {
   const inModels = new Set(models);
   const rows = data.harnesses.map((h, hi) => {
-    const scored = trials.filter((t) => t.harness === hi && inModels.has(t.model) && t.outcome !== INFRA);
+    const own = trials.filter((t) => t.harness === hi && inModels.has(t.model));
+    /* A pooled board compares harnesses over the same models, so a harness missing any of them sits it out. */
+    if (new Set(own.map((t) => t.model)).size < models.length) return null;
+    const scored = own.filter((t) => t.outcome !== INFRA);
     if (!scored.length) return null;
     const passes = scored.filter((t) => t.outcome === PASS).length;
     const cost = taskMean(scored, (t) => t.cost), time = taskMean(scored, (t) => t.seconds);
@@ -117,4 +124,9 @@ function board(data, trials, models, id, label) {
 export function boards(data) {
   const trials = data.trials.map(scoredTrial), all = data.models.map((_, i) => i);
   return [board(data, trials, all, "all", "All models"), ...data.models.map((m, i) => board(data, trials, [i], m.id, m.label))];
+}
+
+/* data/lite.json's text: one key per line, and one line per trial. */
+export function serialize(data) {
+  return `{${Object.entries(data).map(([k, v]) => `\n"${k}":${k === "trials" ? `[\n${v.map((r) => JSON.stringify(r)).join(",\n")}\n]` : JSON.stringify(v)}`).join(",")}\n}\n`;
 }

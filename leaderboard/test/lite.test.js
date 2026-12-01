@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import vm from "node:vm";
-import { FAIL, INFRA, LITE, PASS, TIMEOUT, TRIAL_FIELDS, boards, subset } from "../src/lite.js";
+import { FAIL, INFRA, LITE, PASS, TIMEOUT, TRIAL_FIELDS, boards, harnessLabel, subset } from "../src/lite.js";
 import { methodRows } from "../src/method.js";
 import { THEMES, mountThemeToggle, nextTheme } from "../src/theme.js";
 import { REPO_URL, SUBMIT_URL, participateHTML } from "../src/participate.js";
@@ -12,7 +12,15 @@ const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 const data = JSON.parse(read("data/lite.json"));
 // The main dashboard's Lite tab (its live.js subset and summary over the complete run), exported per model and harness.
 const reference = JSON.parse(read("test/fixtures/lite-tab-reference.json"));
+const submissions = JSON.parse(read("data/submissions.json"));
 const HARNESSES = 22, MODELS = 5, ATTEMPTS = 4;
+const at = Object.fromEntries(TRIAL_FIELDS.map((f, i) => [f, i]));
+/* The v1.1 run alone: data/lite.json without the harnesses scripts/build-submissions.mjs added. */
+const run = (() => {
+  const kept = data.harnesses.map((h, i) => [h, i]).filter(([h]) => !h.submissions), index = new Map(kept.map(([, i], j) => [i, j]));
+  const trials = data.trials.filter((r) => index.has(r[at.harness])).map((r) => r.map((v, i) => (i === at.harness ? index.get(v) : v)));
+  return { ...data, harnesses: kept.map(([h]) => h), trials };
+})();
 
 // ---------------------------------------------------------------- subset
 /* A small snapshot in the main dashboard's live.json shape. */
@@ -49,10 +57,9 @@ test("the lite tasks are the published lite dataset's 25, and the committed data
   assert.deepEqual([...reference.tasks].sort(), [...LITE.tasks].sort());
   assert.deepEqual(data.dataset, { name: LITE.name, url: LITE.url });
   assert.deepEqual(data.trial_fields, TRIAL_FIELDS);
-  assert.equal(data.harnesses.length, HARNESSES);
+  assert.equal(run.harnesses.length, HARNESSES);
   assert.equal(data.models.length, MODELS);
-  assert.equal(data.trials.length, 25 * HARNESSES * MODELS * ATTEMPTS);
-  const at = Object.fromEntries(TRIAL_FIELDS.map((f, i) => [f, i]));
+  assert.equal(run.trials.length, 25 * HARNESSES * MODELS * ATTEMPTS);
   const keys = new Set(data.trials.map((r) => `${r[at.task]}:${r[at.harness]}:${r[at.model]}:${r[at.attempt]}`));
   assert.equal(keys.size, data.trials.length, "one trial per task, harness, model and attempt");
   for (const r of data.trials) {
@@ -60,7 +67,38 @@ test("the lite tasks are the published lite dataset's 25, and the committed data
     assert.ok(r[at.task] >= 0 && r[at.task] < 25 && r[at.attempt] >= 1 && r[at.attempt] <= ATTEMPTS);
   }
   assert.equal(data.settings.tasks, 25);
-  assert.equal(data.settings.trials_per_model, 25 * HARNESSES * ATTEMPTS);
+  assert.equal(data.settings.trials_per_model, 25 * boards(data)[0].harnesses.length * ATTEMPTS, "for the harnesses run on every model");
+});
+
+test("each submitted harness holds one trial per task and attempt for each of its Harbor jobs, and nothing else", () => {
+  assert.deepEqual(data.harnesses.filter((h) => h.submissions).map((h) => h.id), submissions.harnesses.map((h) => h.id));
+  for (const s of submissions.harnesses) {
+    const hi = data.harnesses.findIndex((h) => h.id === s.id), h = data.harnesses[hi], runs = s.runs.filter((r) => !r.excluded);
+    for (const r of s.runs) if (r.excluded != null) assert.ok(typeof r.excluded === "string" && r.excluded, `${s.id} × ${r.model}: an excluded run gives its reason`);
+    assert.equal(h.community, s.community || undefined);
+    assert.equal(harnessLabel(h), s.community ? `${s.label} (community)` : s.label);
+    assert.deepEqual(h.submissions, runs.map(({ model, pr, job }) => ({ model, pr, job })));
+    for (const run of s.runs) assert.match(run.job, /^https:\/\/hub\.harborframework\.com\/jobs\/[0-9a-f-]{36}$/);
+    const mine = data.trials.filter((r) => r[at.harness] === hi);
+    assert.deepEqual([...new Set(mine.map((r) => data.models[r[at.model]].id))].sort(), runs.map((r) => r.model).sort());
+    assert.equal(mine.length, runs.length * 25 * ATTEMPTS);
+    for (const run of runs) {
+      const mi = data.models.findIndex((m) => m.id === run.model), flags = run.flags || [];
+      for (const f of flags) assert.ok([1, 2].includes(f.flag) && f.reason && /^[0-9a-f-]{36}$/.test(f.trial), `${run.model}: ${f.trial}`);
+      assert.equal(new Set(flags.map((f) => f.trial)).size, flags.length, `${run.model}: one flag per trial`);
+      const flagged = mine.filter((r) => r[at.model] === mi && r[at.flag] > 0).map((r) => r[at.flag]).sort();
+      assert.deepEqual(flagged, flags.map((f) => f.flag).sort(), `${run.model}: flagged trials are those listed in data/submissions.json`);
+    }
+    const versions = [...new Set(runs.map((r) => r.version))];
+    if (versions.length === 1) assert.deepEqual([h.version, h.versions], [versions[0], undefined]);
+    else assert.deepEqual([h.version, h.versions], [null, Object.fromEntries(runs.map((r) => [r.model, r.version]))]);
+  }
+});
+
+test("only community submissions carry the community mark; the v1.1 harnesses keep their names", () => {
+  for (const h of data.harnesses) assert.equal(harnessLabel(h), h.community ? `${h.label} (community)` : h.label);
+  assert.ok(run.harnesses.every((h) => !h.community && harnessLabel(h) === h.label));
+  assert.deepEqual(data.harnesses.filter((h) => h.community).map((h) => h.id), submissions.harnesses.filter((h) => h.community).map((h) => h.id));
 });
 
 // --------------------------------------------------------------- scoring
@@ -109,14 +147,16 @@ test("scoring: every attempt counts, infra errors are unscored, flagged passes f
   assert.deepEqual([c.scored, c.successful, c.pass_rate], [4, 3, 0.75]);
   assert.equal(h(m0, "h1").cost_rank, 1);
   assert.equal(h(m0, "h0").cost_rank, 2);
-  // All models pools both models' trials
+  // All models pools both models' trials, and leaves out h1, which has none on m1
   const p = h(all, "h0");
   assert.deepEqual([p.scored, p.successful], [5, 2]);
-  assert.deepEqual(all.harnesses.map((x) => x.id), ["h1", "h0"], "rows run from the highest pass rate");
+  assert.deepEqual(all.harnesses.map((x) => x.id), ["h0"]);
+  const both = boards({ ...TOY, trials: [...TOY.trials, [0, 1, 1, 1, FAIL, 0, 1, null, null, 10]] })[0];
+  assert.deepEqual(both.harnesses.map((x) => x.id), ["h1", "h0"], "rows run from the highest pass rate");
 });
 
-test("every board matches the main dashboard's Lite tab, harness by harness", () => {
-  const ours = boards(data);
+test("without submissions, every board matches the main dashboard's Lite tab, harness by harness", () => {
+  const ours = boards(run);
   assert.deepEqual(ours.map((b) => b.model), reference.models.map((m) => m.model));
   for (const ref of reference.models) {
     const b = ours.find((x) => x.model === ref.model);
@@ -134,19 +174,24 @@ test("every board matches the main dashboard's Lite tab, harness by harness", ()
   }
 });
 
-test("all models pools 8,547 passes over 11,000 scored trials, as on the Lite tab", () => {
-  const { harnesses } = boards(data)[0], total = (k) => harnesses.reduce((n, h) => n + h[k], 0);
+test("without submissions, all models pools 8,547 passes over 11,000 scored trials, as on the Lite tab", () => {
+  const { harnesses } = boards(run)[0], total = (k) => harnesses.reduce((n, h) => n + h[k], 0);
   assert.deepEqual([total("successful"), total("scored")], [reference.headline.passes, reference.headline.scored]);
 });
 
 // ----------------------------------------------------------------- copy
-test("the methodology's dataset row links the lite dataset, and trial counts are the lite run's", () => {
+test("the methodology's dataset row links the lite dataset, and trial counts are the board's", () => {
+  const onBoard = Object.fromEntries(boards(data).map((b) => [b.model, b.harnesses.length]));
   for (const id of ["all", ...data.models.map((m) => m.id)]) {
     const rows = Object.fromEntries(methodRows(data, id).flatMap(([, rs]) => rs).map(([k, v, aside, link]) => [k, [aside ? `${v} ${aside}` : v, link]]));
     assert.deepEqual(rows.dataset, ["frontier-harness-eval-lite@v1.0.0 · 25 tasks", LITE.url], id);
-    assert.equal(rows["trials per model"][0], "2,200 = 25 × 22 × 4", id);
+    assert.equal(rows["trials per model"][0], `${(100 * onBoard[id]).toLocaleString("en-US")} = 25 × ${onBoard[id]} × 4`, id);
     assert.equal(rows.cost[0], "list-price estimate · list price × reported tokens", id);
-    if (id === "all") assert.equal(rows.trials[0], "11,000 = 2,200 × 5 models");
+    if (id === "all") assert.equal(rows.trials[0], `${(500 * onBoard.all).toLocaleString("en-US")} = ${(100 * onBoard.all).toLocaleString("en-US")} × 5 models`);
+  }
+  for (const id of ["all", ...data.models.map((m) => m.id)]) {
+    const rows = Object.fromEntries(methodRows(run, id).flatMap(([, rs]) => rs).map(([k, v, aside]) => [k, aside ? `${v} ${aside}` : v]));
+    assert.equal(rows["trials per model"], "2,200 = 25 × 22 × 4", `the v1.1 run alone, ${id}`);
   }
 });
 

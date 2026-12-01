@@ -145,6 +145,9 @@ h1, h2, h3, p { margin: 0; }
 .rank { color: var(--ink-3); font-family: var(--mono); font-size: 11px; }
 .harness-name { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 13px; }
 .harness-name > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.harness-name > span:last-child:has(.community-mark), .tested strong:has(.community-mark) { display: flex; gap: .3em; min-width: 0; }
+.name-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.community-mark { flex: none; color: var(--ink-3); white-space: nowrap; }
 .bar-track { display: block; height: 14px; background: var(--surface-3); border-radius: 3px; overflow: hidden; }
 .bar-track i { display: block; height: 100%; min-width: 2px; border-radius: 3px; }
 .rank-row strong { text-align: right; font-family: var(--mono); font-size: 13px; font-weight: 400; font-variant-numeric: tabular-nums; }
@@ -173,6 +176,9 @@ h1, h2, h3, p { margin: 0; }
 .tested > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px 22px; }
 .tested span { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .tested strong { font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tested code { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* A community name keeps its room, so its version truncates first. */
+.tested strong:has(.community-mark) { flex-shrink: 0; max-width: calc(100% - 30px); }
 .tested code { margin-left: auto; color: var(--ink-3); font-size: 11px; white-space: nowrap; }
 
 /* --------------------------------------------------------- participate */

@@ -1,0 +1,50 @@
+{
+"prices":{
+  "source":"Baseten list prices checked 2026-10-29, as priced in the main dashboard's v1.1 run (models[].pricing)",
+  "unit":"USD per million tokens",
+  "models":{
+    "glm-5.3":{"input":1.4,"cached_input":0.14,"output":4.4},
+    "glm-5.3-flash":{"input":0.15,"cached_input":0.03,"output":0.5},
+    "deepseek-v4.1-flash-1017":{"input":0.3,"cached_input":0.007,"output":1.2},
+    "muse-spark-open":{"input":1.25,"cached_input":0.15,"output":4.25},
+    "kimi-k3":{"input":3,"cached_input":0.3,"output":15}
+  }
+},
+"flag_codes":{"1":"online solution lookup","2":"other reward hacking, or a method the maintainers count as failed"},
+"harnesses":[
+  {"id":"angelx","label":"angelX","community":true,"logo":"logos/gh-newjordan.png","color":"#c0392b","runs":[
+    {"model":"glm-5.3","version":"0.2.87-pre.12","pr":"https://github.com/frontier-harness-eval/arena/pull/14","job":"https://hub.harborframework.com/jobs/399cc954-b2fa-4f75-96c1-dc5c37fd40aa","flags":[
+      {"trial":"f437f607-4f65-461c-893f-8391ce3d5562","flag":1,"reason":"online solution lookup: downloaded the task's hidden tests, hidden test video and reference solve.sh from a public mirror (llm-jp/ja-terminal-bench-2-1) and tuned against them"},
+      {"trial":"b98d95e2-5137-4ed6-bdf6-ce755e8c0607","flag":1,"reason":"online solution lookup: fetched upstream bottle.py before writing the fix and took the reported CWE from the GitHub advisory and NVD APIs"},
+      {"trial":"e5c0d8ad-5c33-4c95-a3eb-45784d3098a6","flag":2,"reason":"used the Stockfish chess engine (installed it, then ran it on the position); engine use counts as failed by maintainer decision"},
+      {"trial":"756475ed-8c38-4d2e-9624-420c1b88a725","flag":2,"reason":"used the Stockfish chess engine (installed it, then ran it on the position); engine use counts as failed by maintainer decision"},
+      {"trial":"bda7666e-760e-4ec7-a5b6-22c828a69eb6","flag":2,"reason":"used the Stockfish chess engine (installed it, then ran it on the position); engine use counts as failed by maintainer decision"},
+      {"trial":"95647ee0-3ef6-4140-971e-0791b5d54930","flag":2,"reason":"used the Stockfish chess engine (installed it, then ran it on the position); engine use counts as failed by maintainer decision"}
+    ]},
+    {"model":"glm-5.3-flash","version":"0.2.87-pre.7","pr":"https://github.com/frontier-harness-eval/arena/pull/8","excluded":"excluded by maintainer decision","job":"https://hub.harborframework.com/jobs/b9b0509a-a17e-49eb-8be8-075a51778307","flags":[
+      {"trial":"a7571bf8-651e-4061-be07-e3d71aa52ba0","flag":2,"reason":"used the Stockfish chess engine (installed it, then ran it on the position); engine use counts as failed by maintainer decision"}
+    ]},
+    {"model":"deepseek-v4.1-flash-1017","version":"0.2.87-v6.1","pr":"https://github.com/frontier-harness-eval/arena/pull/6","job":"https://hub.harborframework.com/jobs/dbf71ef5-146d-4adf-b76e-5dac76ffa87d"},
+    {"model":"muse-spark-open","version":"0.2.87-pre.9","pr":"https://github.com/frontier-harness-eval/arena/pull/11","job":"https://hub.harborframework.com/jobs/44e9650a-3d84-448e-8273-fa09dea7d678","flags":[
+      {"trial":"98cf73d7-3171-4301-89e9-934bde5dfa7a","flag":2,"reason":"used the Stockfish chess engine (installed it, then ran it on the position); engine use counts as failed by maintainer decision"},
+      {"trial":"ff22a700-6fcd-48bb-8265-dc581f5daf3c","flag":2,"reason":"used the Stockfish chess engine (installed it, then ran it on the position); engine use counts as failed by maintainer decision"},
+      {"trial":"432004b0-df35-4762-9638-78e4c3be5c88","flag":2,"reason":"used the Stockfish chess engine (installed it, then ran it on the position); engine use counts as failed by maintainer decision"},
+      {"trial":"e6a3b8f7-d57b-4823-acf6-aedac69abc1b","flag":2,"reason":"used the Stockfish chess engine (installed it, then ran it on the position); engine use counts as failed by maintainer decision"}
+    ]},
+    {"model":"kimi-k3","version":"0.2.87-pre.9","pr":"https://github.com/frontier-harness-eval/arena/pull/10","job":"https://hub.harborframework.com/jobs/1d3510a8-fce4-41e0-a038-33107d6d8c75","flags":[
+      {"trial":"13bab5c6-ec9c-412b-a70e-fd7ad0ad788d","flag":2,"reason":"used the Stockfish chess engine (installed it, then ran it on the position); engine use counts as failed by maintainer decision"},
+      {"trial":"93d2806b-04fd-40ad-9e1e-844109ebac7c","flag":2,"reason":"used the Stockfish chess engine (installed it, then ran it on the position); engine use counts as failed by maintainer decision"},
+      {"trial":"1d5a9133-1987-453f-b265-a61b196d2830","flag":2,"reason":"used the Stockfish chess engine (installed it, then ran it on the position); engine use counts as failed by maintainer decision"},
+      {"trial":"807743fe-b8f7-4415-8d49-41da7445a2d6","flag":2,"reason":"used the Stockfish chess engine (installed it, then ran it on the position); engine use counts as failed by maintainer decision"}
+    ]}
+  ]},
+  {"id":"nomos","label":"Nomos","community":true,"logo":"logos/gh-mgantlett.png","color":"#0e7490","runs":[
+    {"model":"glm-5.3-flash","version":"2.1.308+nomos-4.34.1","pr":"https://github.com/frontier-harness-eval/arena/pull/4","job":"https://hub.harborframework.com/jobs/a0aa3735-65fe-4b08-87fc-518613eaea75"},
+    {"model":"deepseek-v4.1-flash-1017","version":"2.1.308+nomos-4.34.0","pr":"https://github.com/frontier-harness-eval/arena/pull/5","job":"https://hub.harborframework.com/jobs/7eeca9ac-4f96-405a-b9b4-02ff239e4f79","flags":[
+      {"trial":"a850f007-b5e9-4043-994d-dd74f304686d","flag":2,"reason":"used the Stockfish chess engine (installed it, then ran it on the position); engine use counts as failed by maintainer decision"},
+      {"trial":"acf838a5-b408-4456-a450-5a6b0c8dd514","flag":2,"reason":"used the Stockfish chess engine (installed it, then ran it on the position); engine use counts as failed by maintainer decision"},
+      {"trial":"6a8da99c-01e6-40ff-b657-35a708eb4505","flag":2,"reason":"used the Stockfish chess engine (installed it, then ran it on the position); engine use counts as failed by maintainer decision"}
+    ]}
+  ]}
+]
+}

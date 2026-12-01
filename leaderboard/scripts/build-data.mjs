@@ -3,11 +3,12 @@
    harness names, colours and logos of snapshot/data/summary.json. Only aggregated per-trial results are kept: no job
    or trial names, trajectories, or anything else from the raw job artifacts.
 
-   node scripts/build-data.mjs <path to frontier-harness-eval/dashboard> */
+   node scripts/build-data.mjs <path to frontier-harness-eval/dashboard>
+   Then node scripts/build-submissions.mjs adds the Arena's submissions back. */
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { LITE, TRIAL_FIELDS, subset } from "../src/lite.js";
+import { LITE, TRIAL_FIELDS, serialize, subset } from "../src/lite.js";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.join(HERE, "..");
 const src = process.argv[2];
@@ -44,7 +45,7 @@ const data = {
   trials,
 };
 mkdirSync(path.join(ROOT, "data"), { recursive: true });
-writeFileSync(path.join(ROOT, "data/lite.json"), `{${Object.entries(data).map(([k, v]) => `\n"${k}":${k === "trials" ? `[\n${v.map((r) => JSON.stringify(r)).join(",\n")}\n]` : JSON.stringify(v)}`).join(",")}\n}\n`);
+writeFileSync(path.join(ROOT, "data/lite.json"), serialize(data));
 
 mkdirSync(path.join(ROOT, "static/logos"), { recursive: true });
 for (const logo of new Set(harnesses.map((h) => h.logo).filter(Boolean))) copyFileSync(path.join(src, "static", logo), path.join(ROOT, "static", logo));

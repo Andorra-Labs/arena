@@ -2,11 +2,13 @@
    models. Rows are [setting, value, aside, link]. The runtime proxies raise each request's output cap to
    MAX_OUTPUT_TOKENS, which the run settings don't record. */
 import { DASH, int } from "./format.js";
+import { boards } from "./lite.js";
 
 export const MAX_OUTPUT_TOKENS = 131072;
 
 export function methodRows(data, modelId) {
-  const r = data.settings, harnesses = data.harnesses.length;
+  const r = data.settings, harnesses = boards(data).find((b) => b.model === modelId).harnesses.length;
+  const perModel = r.tasks * harnesses * r.attempts;
   const range = ([lo, hi], f) => (lo === hi ? f(lo) : `${f(lo)}–${f(hi)}`);
   const gib = (mb) => `${+(mb / 1024).toFixed(1)}`;
   const span = (sec) => (sec < 60 ? `${sec}s` : sec < 3600 ? `${sec / 60}m` : `${+(sec / 3600).toFixed(1)}h`);
@@ -23,8 +25,8 @@ export function methodRows(data, modelId) {
       ["effort", ...effort],
       ["max output tokens", int(MAX_OUTPUT_TOKENS), "per request"],
       ["attempts per task", int(r.attempts)],
-      ["trials per model", int(r.trials_per_model), `= ${int(r.tasks)} × ${int(harnesses)} × ${int(r.attempts)}`],
-      ...(modelId === "all" ? [["trials", int(r.trials_per_model * data.models.length), `= ${int(r.trials_per_model)} × ${int(data.models.length)} models`]] : []),
+      ["trials per model", int(perModel), `= ${int(r.tasks)} × ${int(harnesses)} × ${int(r.attempts)}`],
+      ...(modelId === "all" ? [["trials", int(perModel * data.models.length), `= ${int(perModel)} × ${int(data.models.length)} models`]] : []),
     ]],
     ["Methodology", [
       ["score", "passes ÷ scored attempts"],

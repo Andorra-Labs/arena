@@ -4,9 +4,9 @@
   <a href="https://arena.frontierharness.org/"><img alt="Live leaderboard" src="https://img.shields.io/badge/live-leaderboard-ff6418?style=flat-square" /></a>
   <a href="https://hub.harborframework.com/datasets/frontier-harness-eval/frontier-harness-eval-lite"><img alt="Lite dataset v1.0.0" src="https://img.shields.io/badge/dataset-v1.0.0-222222?style=flat-square" /></a>
   <img alt="5 models" src="https://img.shields.io/badge/models-5-5019c5?style=flat-square" />
-  <img alt="22 harness configurations" src="https://img.shields.io/badge/configurations-22-3979b8?style=flat-square" />
+  <img alt="24 harness configurations" src="https://img.shields.io/badge/configurations-24-3979b8?style=flat-square" />
   <img alt="25 tasks" src="https://img.shields.io/badge/tasks-25-168a7d?style=flat-square" />
-  <img alt="11,000 trials" src="https://img.shields.io/badge/trials-11%2C000-222222?style=flat-square" />
+  <img alt="11,600 trials" src="https://img.shields.io/badge/trials-11%2C600-222222?style=flat-square" />
 </p>
 
 <p align="center">
@@ -23,7 +23,7 @@ Each logo marks one harness configuration. The orange line connects Pi, OpenCode
 
 ## Full results
 
-Each configuration ran 500 scored attempts across five models. The table starts with the lowest estimated cost per pass. ZCode and Alma tied for the highest pass rate at 82.4%. Select a harness on the leaderboard to inspect its task results. [Interactive leaderboard](https://arena.frontierharness.org/)
+Each configuration ran 500 scored attempts across five models. The table starts with the lowest estimated cost per pass. Community submissions that ran fewer than five models appear only on their model pages; see [Submitted results](#submitted-results). ZCode and Alma tied for the highest pass rate at 82.4%. Select a harness on the leaderboard to inspect its task results. [Interactive leaderboard](https://arena.frontierharness.org/)
 
 | Harness | Cost per pass | Pass rate | Cache hit rate | Time per pass | Version |
 | --- | ---: | ---: | ---: | ---: | --- |
@@ -50,6 +50,13 @@ Each configuration ran 500 scored attempts across five models. The table starts 
 | Exo | $0.392 | 70.0% | 84.8% | 27m 20s | `825318306c0e` |
 | Antigravity CLI | $0.564 | 72.2% | **93.7%** | 27m 37s | `1.4.6` |
 
+### Submitted results
+
+Two harnesses come from community submissions rather than the v1.1 run, and are marked “(community)” wherever they appear. Their trials are scored from the public Harbor Hub job that each submission links, with the same rules and list prices as the v1.1 run. Harbor timestamps give the time for each trial. The submitters' own figures are not used. A review of the submitted trials counted 17 passes as failed: 2 angelX online solution lookups, and 15 chess-best-move passes that used the Stockfish chess engine (12 angelX, 3 Nomos). Each one is listed with its reason in [`submissions.json`](leaderboard/data/submissions.json). The v1.1 run's trial logs are not published, so its trials were not checked for engine use.
+
+- **angelX (community)** appears on four model pages, with a different build on each: `0.2.87-pre.12` on GLM-5.3, `0.2.87-v6.1` on DeepSeek-V4.1-Flash-1017, and `0.2.87-pre.9` on Muse Spark Open and Kimi-K3. Each model's page shows that model's version. Its GLM-5.3-Flash run ([#8](https://github.com/frontier-harness-eval/arena/pull/8)) is excluded by maintainer decision and is listed as excluded in `submissions.json`, so angelX is not on the GLM-5.3-Flash page or the All models board. [#14](https://github.com/frontier-harness-eval/arena/pull/14) · [#6](https://github.com/frontier-harness-eval/arena/pull/6) · [#11](https://github.com/frontier-harness-eval/arena/pull/11) · [#10](https://github.com/frontier-harness-eval/arena/pull/10)
+- **Nomos (community)** ran two models: GLM-5.3-Flash (`2.1.308+nomos-4.34.1`) and DeepSeek-V4.1-Flash-1017 (`2.1.308+nomos-4.34.0`). It appears only on those two model pages. The All models board compares harnesses only over models they all ran. [#4](https://github.com/frontier-harness-eval/arena/pull/4) · [#5](https://github.com/frontier-harness-eval/arena/pull/5)
+
 ## Evaluate your own harness
 
 1. Create an evaluation in [Runta Evaluations](https://dashboard.runta.com/evaluations/new). Select the public Harbor dataset `frontier-harness-eval/frontier-harness-eval-lite`, then choose your model provider and model.
@@ -65,13 +72,13 @@ To submit by pull request, copy the template to `submissions/<harness>-<version>
 
 - **Dataset.** Lite v1.0.0 selects 25 tasks from the full benchmark. The published results use the corresponding trials from the v1.1 run. [Harbor dataset](https://hub.harborframework.com/datasets/frontier-harness-eval/frontier-harness-eval-lite)
 - **Models.** GLM-5.3, GLM-5.3-Flash, DeepSeek-V4.1-Flash-1017, Muse Spark Open, and Kimi-K3 ran at maximum effort.
-- **Trials.** Each harness made four attempts per task and model. Across 25 tasks, 22 configurations, and five models, that gives 11,000 trials.
+- **Trials.** Each harness made four attempts per task and model. Across 25 tasks, 22 configurations, and five models, the v1.1 run gives 11,000 trials. Submissions add 600 more: 400 for angelX and 200 for Nomos.
 - **Pass rate.** Divide verifier passes by scored attempts. Infrastructure errors are excluded, reward-hacking passes count as failures, and timed-out trials keep the verifier’s grade.
 - **Cost and time per pass.** Average the observed cost or duration for each task, average across tasks, then divide by pass rate. Cost estimates use list prices and reported token usage. Cache hit rate is cached input tokens divided by reported input tokens.
 
 ## Use the data
 
-The [results snapshot](leaderboard/data/lite.json) contains the task list, harness versions, model names, and per-trial outcomes, costs, token counts, and durations. The `trial_fields` array names the columns in each trial row. The static site reads this snapshot directly. [Scoring code](leaderboard/src/lite.js)
+The [results snapshot](leaderboard/data/lite.json) contains the task list, harness versions, model names, and per-trial outcomes, costs, token counts, and durations. The `trial_fields` array names the columns in each trial row. A submitted harness lists its Harbor Hub jobs and pull requests in `submissions`. When its version differs between models, `versions` gives the version for each model. A community submission has `community: true`, and the site shows its name with “(community)”. The static site reads this snapshot directly. [Scoring code](leaderboard/src/lite.js)
 
 ## Run the leaderboard locally
 
@@ -89,6 +96,12 @@ To refresh the snapshot, run the following from `leaderboard/` with the path to 
 
 ```sh
 npm run data -- /path/to/frontier-harness-eval/dashboard
+```
+
+Then add the submissions. List each submitted harness in `leaderboard/data/submissions.json`, with one public Harbor Hub job for each model, and run the following. The script reads every trial from each job page and replaces any submissions that an earlier run added. To count a reviewed trial as reward hacking, add it to that run's `flags` list with its Harbor trial id, a flag code from `flag_codes`, and the reason. To leave a run off the leaderboard, keep it listed and give its reason as `excluded`. A harness with `community: true` is shown as “<name> (community)”.
+
+```sh
+npm run submissions
 ```
 
 To publish the site, run `npm run build` and upload `dist/` to a static host. The Arena uses `npm run deploy` to build and deploy to Cloudflare Workers. [Deployment workflow](.github/workflows/deploy-arena.yml)
