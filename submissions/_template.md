@@ -4,6 +4,7 @@
 - Version:
 - Model:
 - Public dashboard link:
+- X account (optional):
 
 ## Notes
 

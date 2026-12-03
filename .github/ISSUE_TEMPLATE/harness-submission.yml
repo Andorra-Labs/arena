@@ -34,3 +34,11 @@ body:
       placeholder: https://8082-<runtime-id>.runta.dev/jobs/<job-id>
     validations:
       required: true
+  - type: input
+    id: x-account
+    attributes:
+      label: X account (optional)
+      description: Your X (Twitter) handle, if you'd like to be credited or tagged.
+      placeholder: "@yourhandle"
+    validations:
+      required: false
