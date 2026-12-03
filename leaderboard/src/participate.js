@@ -1,4 +1,4 @@
-/* The Participate tab: run the Arena benchmark on Runta, then submit the Harbor link as a GitHub issue. */
+/* The Participate tab: run the Arena benchmark on Runta, then submit the public dashboard link as a GitHub issue. */
 import { esc, int } from "./format.js";
 import { MAX_OUTPUT_TOKENS } from "./method.js";
 

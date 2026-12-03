@@ -4,7 +4,7 @@ title: "Submission: <harness> <version> on <model>"
 body:
   - type: markdown
     attributes:
-      value: Run the [Arena benchmark](https://arena.frontierharness.org/participate/) on [Runta Evaluations](http://dashboard.runta.com/evaluations/new), then paste the Harbor link to the finished run below.
+      value: Run the [Arena benchmark](https://arena.frontierharness.org/participate/) on [Runta Evaluations](http://dashboard.runta.com/evaluations/new), then paste the public dashboard link to the finished evaluation below.
   - type: input
     id: harness
     attributes:
@@ -27,10 +27,10 @@ body:
     validations:
       required: true
   - type: input
-    id: harbor-link
+    id: dashboard-link
     attributes:
-      label: Harbor link
-      description: Public Harbor link for your Arena submission.
-      placeholder: https://
+      label: Public dashboard link
+      description: The public dashboard link to your evaluation on Runta. On the evaluation's Runta page, click Enable public link under Public Dashboard link first. Public access is disabled by default.
+      placeholder: https://8082-<runtime-id>.runta.dev/jobs/<job-id>
     validations:
       required: true

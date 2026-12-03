@@ -3,7 +3,7 @@
 - Harness name:
 - Version:
 - Model:
-- Public Harbor link:
+- Public dashboard link:
 
 ## Notes
 

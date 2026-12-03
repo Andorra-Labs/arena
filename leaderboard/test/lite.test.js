@@ -240,7 +240,7 @@ test("production Arena pages load the Arena tag unless opened with ?final", () =
   assert.match(read("src/analytics.js"), /has\("final"\)\) gtag\("event"/);
 });
 
-test("Participate lists two steps: run on Runta, then submit the Harbor link through the issue template", () => {
+test("Participate lists two steps: run on Runta, then submit the public dashboard link through the issue template", () => {
   const html = participateHTML(JSON.parse(read("data/lite.json")));
   assert.equal(html.match(/class="step-num"/g).length, 2);
   assert.ok(html.includes("<h2>Run an evaluation on Runta</h2>"));
@@ -254,7 +254,15 @@ test("Participate lists two steps: run on Runta, then submit the Harbor link thr
   assert.match(html, /<div class="participate">\s*<section class="participate-grid"/, "the steps come first, with no intro box");
   assert.doesNotMatch(html, /participate-intro|evaluates AI coding agent harnesses/);
   const form = readFileSync(new URL(`../../.github/ISSUE_TEMPLATE/${new URL(SUBMIT_URL).searchParams.get("template")}`, import.meta.url), "utf8");
-  for (const id of ["harness", "version", "model", "harbor-link"]) assert.match(form, new RegExp(`id: ${id}\n`));
+  for (const id of ["harness", "version", "model", "dashboard-link"]) assert.match(form, new RegExp(`id: ${id}\n`));
+});
+
+test("the issue form asks for the public dashboard link to the Runta evaluation, and nothing says Harbor link", () => {
+  const form = read("../.github/ISSUE_TEMPLATE/harness-submission.yml");
+  const field = form.slice(form.indexOf("    id: dashboard-link"));
+  assert.match(field, /^    id: dashboard-link\n    attributes:\n      label: Public dashboard link\n      description: The public dashboard link to your evaluation on Runta\. On the evaluation's Runta page, click Enable public link under Public Dashboard link first\. Public access is disabled by default\.\n      placeholder: https:\/\/8082-<runtime-id>\.runta\.dev\/jobs\/<job-id>\n    validations:\n      required: true\n/);
+  assert.match(form, /paste the public dashboard link to the finished evaluation below\./);
+  for (const f of ["../.github/ISSUE_TEMPLATE/harness-submission.yml", "../submissions/_template.md", "../submissions/README.md", "../README.md", "src/participate.js"]) assert.doesNotMatch(read(f), /harbor[- ]link/i, f);
 });
 
 test("Participate steps sit side by side in two equal columns, stacking at 800px and below", () => {
@@ -380,7 +388,7 @@ test("submissions/ holds a README and a template with the issue form's fields", 
   const readme = read("../submissions/README.md"), template = read("../submissions/_template.md");
   assert.match(readme, /submissions\/<harness>-<version>-<model>\.md/);
   assert.match(readme, /\(_template\.md\)/);
-  for (const field of ["Harness name:", "Version:", "Model:", "Public Harbor link:", "## Notes"]) assert.ok(template.includes(field), field);
+  for (const field of ["Harness name:", "Version:", "Model:", "Public dashboard link:", "## Notes"]) assert.ok(template.includes(field), field);
 });
 
 test("every Runta Evaluations link opens a new evaluation", () => {
