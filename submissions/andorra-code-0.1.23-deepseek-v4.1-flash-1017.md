@@ -31,8 +31,8 @@
 - Two trials (`rstan-to-pystan`, `tune-mjcf`) exited early with `infrastructure_error` on transient mid-stream DeepSeek API drops (connection reset / malformed stream with no verifier grade) and were resumed via `harbor jobs resume --filter-error-type NonZeroAgentExitCodeError`.
 - Zero graded `0.0` failures or timeouts were retried.
 
-### Reproducibility & Jev
-- Please contact us if you are trying to reproduce our runs, as we may gate **Jev** (by TypeSafe AI, a key efficiency feature built into Andorra Code) to premium accounts only at a later time.
+### Reproducibility & Decision Model Quota
+- Please contact us if you are trying to reproduce our runs, as Andorra Code's built-in **Decision Model** (a key efficiency feature) is subject to Decision Model quota limits.
 
 ### Self-Audit Transparency
 - **Online lookups:** Zero online solution lookups (`terminal-bench`, NVD, OSV, or upstream repos) across all 100 trials.
