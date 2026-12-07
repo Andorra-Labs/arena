@@ -27,9 +27,8 @@
 | Estimated Cost (Arena list price) | **$4.28** total (**$0.0455** / pass) |
 | Mean Wall / Agent Time | `301.7s` / `255.9s` per trial (`317.7s` / `269.6s` per pass) |
 
-### Reproducibility & Jev
-- This run used **Jev** (by TypeSafe AI), a key efficiency feature built into Andorra Code.
-- Please contact us if you are trying to reproduce this run, as we may gate Jev to premium accounts only at a later time.
+### Reproducibility & Decision Model Quota
+- Please contact us if you are trying to reproduce our runs, as Andorra Code's built-in **Decision Model** (a key efficiency feature) is subject to Decision Model quota limits.
 
 ### Self-Audit Transparency
 - **`chess-best-move` (`4/4`):** Zero Stockfish or external chess-engine installs or executions across all 4 trials.
