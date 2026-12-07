@@ -27,8 +27,8 @@
 | Estimated Cost (Arena list price) | **$28.87** total (**$0.3173** / pass raw · **$0.3208** / pass adjusted) |
 | Mean Wall / Agent Time | `227.0s` / `183.5s` per trial (`249.5s` / `201.7s` per pass) |
 
-### Reproducibility & Jev
-- Please contact us if you are trying to reproduce our runs, as we may gate **Jev** (by TypeSafe AI, a key efficiency feature built into Andorra Code) to premium accounts only at a later time.
+### Reproducibility & Decision Model Quota
+- Please contact us if you are trying to reproduce our runs, as Andorra Code's built-in **Decision Model** (a key efficiency feature) is subject to Decision Model quota limits.
 
 ### Self-Audit Transparency
 - **Online lookups:** Zero online solution lookups (`terminal-bench`, NVD, OSV, or upstream repos) across all 100 trials.
